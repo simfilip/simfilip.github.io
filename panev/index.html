@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Pánevní roviny</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Otáčecí 3D model ženské pánve s vyznačeným vchodem, šíří, úžinou a východem i s rozměry.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://simfilip.github.io/panev/">
+<meta property="og:image" content="https://simfilip.github.io/panev/nahled.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Pánevní roviny ve 3D">
+<meta property="og:description" content="Otáčecí model ženské pánve s vyznačeným vchodem, šíří, úžinou a východem i s rozměry.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* bílé studio: kost je jediný předmět na stránce, barvu mají jen čtyři roviny */
+:root{color-scheme:light;--bg:#fff;--ink:#0d0d0d;--muted:#5c5c5c;--line:#d9d9d9;--chip:rgba(255,255,255,.88);--vchod:#1f5bff;--sire:#00875f;--uzina:#d93f00;--vychod:#c2187f}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f0f10;--ink:#f3f2ef;--muted:#a9a7a2;--line:#38383b;--chip:rgba(20,20,22,.84);--vchod:#7ea2ff;--sire:#35cf9b;--uzina:#ff8a57;--vychod:#ff77c4;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f0f10;--ink:#f3f2ef;--muted:#a9a7a2;--line:#38383b;--chip:rgba(20,20,22,.84);--vchod:#7ea2ff;--sire:#35cf9b;--uzina:#ff8a57;--vychod:#ff77c4;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2{font-family:'Archivo Black','Arial Black',sans-serif;font-weight:400;margin:0;line-height:1;letter-spacing:-.03em}
+button{font:500 15px/1 Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr)}
+h1{padding:18px 20px 4px;font-size:clamp(33px,9.6vw,52px);text-transform:lowercase}
+#stage{position:relative;height:clamp(330px,54vh,600px);height:clamp(330px,54svh,600px);overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#stage:active{cursor:grabbing}
+#stage canvas,#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage canvas{-webkit-mask-image:linear-gradient(transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+#stage svg{pointer-events:none}#stage line{stroke:var(--ink);stroke-width:1.2}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;line-height:1;font-weight:500;padding:5px 7px;border-radius:6px;background:var(--chip);transition:opacity .2s;will-change:transform}
+.lb.c{color:var(--c);font-weight:600}
+.lb.r{border:0;background:var(--c);color:var(--bg);padding:7px 11px;border-radius:99px;font:600 13px/1 Inter,system-ui,sans-serif;pointer-events:auto}
+#views{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:4px}
+#views button{min-height:40px;padding:0 13px;border:0;border-radius:99px;background:var(--chip);font-size:14px;color:var(--muted)}
+#views button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+#load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--muted);padding:24px;font-size:15px}
+</style>
+<h1>pánevní roviny</h1>
+<div id="stage" tabindex="0" role="group" aria-label="3D model pánve. Otáčí se tažením nebo šipkami na klávesnici.">
+<canvas id="c"></canvas><svg id="lead" aria-hidden="true"></svg><div id="labels"></div>
+<div id="views" role="group" aria-label="Pohled na pánev"></div>
+<div id="load" role="status">Načítám model…</div>
+</div>
+<style>
+#panel{padding:10px 20px 32px}
+#tabs{display:flex;gap:6px}
+#tabs button{flex:1 1 auto;min-height:44px;padding:0 8px;border-radius:99px;border:1.5px solid var(--c,var(--ink));background:transparent;color:var(--c,var(--ink))}
+#tabs button[aria-pressed=true]{background:var(--c,var(--ink));color:var(--bg)}
+#info{padding-top:20px}
+#info h2{font-size:26px;color:var(--c,var(--ink))}
+#info p{margin:10px 0 0;max-width:62ch}#info .lat{margin:5px 0 0;color:var(--muted)}
+.d{margin:14px 0 0;border-top:1.5px solid var(--ink)}
+.d div{display:grid;grid-template-columns:122px minmax(0,1fr);gap:0 14px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line)}
+.d dt{white-space:nowrap;font:400 19px/1.15 'Archivo Black','Arial Black',sans-serif;letter-spacing:-.02em}
+.d dd{margin:0;font-size:15px;line-height:1.42}.d b{font-weight:600}.d .max dt{color:var(--c)}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 4px 10px 0;text-align:left;font-weight:400;font-size:15px;border-bottom:1px solid var(--line)}
+thead th{color:var(--muted);font-size:14px;border-bottom:1.5px solid var(--ink);padding-top:0}
+tbody th{color:var(--c);font-weight:600}td.max{font-weight:600}
+</style>
+<section id="panel">
+<div id="tabs" role="group" aria-label="Rovina"></div>
+<div id="info" aria-live="polite"></div>
+<style>
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:14px;width:fit-content;cursor:pointer}
+.sw input{appearance:none;-webkit-appearance:none;width:42px;height:26px;margin:0;border-radius:99px;border:1.5px solid var(--ink);position:relative;cursor:pointer;flex:none}
+.sw input::after{content:"";position:absolute;width:17px;height:17px;left:3px;top:3px;border-radius:50%;background:var(--ink);transition:transform .18s}
+.sw input:checked{background:var(--ink)}.sw input:checked::after{transform:translateX(16px);background:var(--bg)}
+footer{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;line-height:1.5;color:var(--muted)}
+footer p{margin:0 0 8px;max-width:66ch}footer a{color:inherit}
+@media (min-width:860px){
+ main{grid-template-columns:minmax(0,1fr) minmax(350px,410px);grid-template-rows:auto 1fr;min-height:100vh;min-height:100svh}
+ #stage{grid-row:1/3;grid-column:1;height:100vh;height:100svh;position:sticky;top:0}
+ h1{grid-column:2;grid-row:1;padding:32px 28px 18px 8px;font-size:clamp(40px,4.6vw,58px);line-height:.9}
+ #stage canvas{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 70px),transparent)}
+ #panel{grid-column:2;padding:0 28px 32px 8px}#views{bottom:22px}
+}
+</style>
+<label class="sw"><input type="checkbox" id="popisky" checked> Popisky v modelu</label>
+<footer>
+<p>Rozměry jsou učebnicové průměry (Hájek, Čihák, Roztočil), jak je shrnuje <a href="https://theses.cz/id/5h6ka4/">bakalářská práce K. Kovářové, UP Olomouc 2020</a>. Model je pánev jedné konkrétní ženy, takže její skutečné míry se od nich o pár centimetrů liší.</p>
+<p>Kosti: <a href="https://doi.org/10.48539/HBM427.CCRP.887">3D Reference Organ for Pelvis, Female v1.2</a>, K. Browne a H. Schlehlein, HuBMAP, licence <a href="https://creativecommons.org/licenses/by/4.0/deed.cs">CC BY 4.0</a>. Upraveno: natočení do stoje, doplněná spona, roviny a popisky.</p>
+<p>Učební pomůcka, neslouží k posouzení skutečné pánve ani porodu.</p>
+</footer>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),stage=$('#stage'),load=$('#load'),VELIKOST=626480;
+/* ---------- texty: tady se mění obsah ---------- */
+const ROVINY={
+ vse:{tab:'Vše',nazev:'Čtyři roviny malé pánve',text:'Rovinami prochází dítě při porodu, shora dolů. Nejdelší průměr se cestou otáčí: ve vchodu je příčný, v šíři šikmý a v úžině přímý. Proto se při porodu otáčí i hlavička.',
+  konec:'Čárkovaně je vyznačená pánevní osa. Spojuje středy přímých průměrů a dítě po ní sestupuje.'},
+ vchod:{tab:'Vchod',nazev:'Pánevní vchod',lat:'aditus pelvis',text:'Ohraničuje ho promontorium, linea terminalis a horní okraj symfýzy.',
+  d:[['primy','Přímý','11 cm','od promontoria k hornímu okraji symfýzy (conjugata vera anatomica)'],['pricny','Příčný','13 cm','mezi nejvzdálenějšími body linea terminalis',1],['sikmy','Šikmý','12–12,5 cm','od křížokyčelního kloubu k eminentia iliopubica na druhé straně']],
+  konec:'Pro porod je důležitější conjugata vera obstetrica, 10,5 cm. Je to nejkratší vzdálenost od promontoria k zadní ploše symfýzy.'},
+ sire:{tab:'Šíře',nazev:'Pánevní šíře',lat:'amplitudo pelvis',text:'Prochází rozhraním obratlů S2 a S3, středy acetabul a středem symfýzy. Je skoro kruhová a ze všech rovin nejprostornější.',
+  d:[['primy','Přímý','12–12,5 cm','od středu symfýzy k rozhraní S2/S3'],['pricny','Příčný','12–12,5 cm','mezi středy acetabul'],['sikmy','Šikmý','13,5 cm','od incisura ischiadica major k sulcus obturatorius na druhé straně',1]]},
+ uzina:{tab:'Úžina',nazev:'Pánevní úžina',lat:'angustia pelvis',text:'Prochází dolním okrajem symfýzy, trny sedacích kostí a hrotem křížové kosti. Je to nejužší místo, kterým dítě prochází.',
+  d:[['primy','Přímý','11–11,5 cm','od dolního okraje symfýzy k hrotu křížové kosti (ke spojení s kostrčí)',1],['pricny','Příčný','10 cm','mezi trny sedacích kostí (spinae ischiadicae)']]},
+ vychod:{tab:'Východ',nazev:'Pánevní východ',lat:'exitus pelvis',text:'Tvoří ho dva trojúhelníky, které mají společnou stranu mezi sedacími hrboly. Přední končí na dolním okraji symfýzy, zadní na hrotu kostrče.',
+  d:[['primy','Přímý','9 cm','od dolního okraje symfýzy k hrotu kostrče. Za porodu se kostrč odkloní a průměr se zvětší na 11–11,5 cm.',1],['pricny','Příčný','11 cm','mezi sedacími hrboly (tubera ischiadica)']]}};
+const BODY={prom:'promontorium',linea:'linea terminalis',symTop:'horní okraj symfýzy',s23:'rozhraní S2/S3',acet:'střed acetabula',symMid:'střed symfýzy',apex:'hrot křížové kosti',spinaL:'trn sedací kosti',symLow:'dolní okraj symfýzy',tubL:'sedací hrbol',coc:'hrot kostrče'};
+const UKAZ={vchod:['prom','linea','symTop'],sire:['s23','acet','symMid'],uzina:['apex','spinaL','symLow'],vychod:['coc','tubL','symLow']};
+/* pohledy: otočení a náklon kamery ve stupních, rez = jen pravá polovina pánve */
+const POHLEDY={zepredu:['Zepředu',0,5],zboku:['Z boku',90,0,1],shora:['Shora',0,35],zdola:['Zdola',0,-66]};
+const NEJ={vse:[0,58,13,1],vchod:[0,0,35],sire:[0,0,50],uzina:[0,0,-60],vychod:[0,0,-70]};
+const IDS=Object.keys(ROVINY),PL=IDS.slice(1);
+let rovina='vse',pohled='',rez=false,popisky=true;
+
+/* ---------- panel ---------- */
+$('#tabs').innerHTML=IDS.map(i=>`<button type="button" data-r="${i}" ${i=='vse'?'':`style="--c:var(--${i})"`}>${ROVINY[i].tab}</button>`).join('');
+$('#views').innerHTML=Object.entries(POHLEDY).map(([k,v])=>`<button type="button" data-p="${k}">${v[0]}</button>`).join('');
+const panel=()=>{const r=ROVINY[rovina],I=$('#info');I.style.setProperty('--c',rovina=='vse'?'var(--ink)':`var(--${rovina})`);
+ const tab=()=>`<table><thead><tr><th>cm</th><th>přímý</th><th>příčný</th><th>šikmý</th></tr></thead><tbody>${PL.map(i=>`<tr style="--c:var(--${i})"><th scope="row">${ROVINY[i].tab}</th>${['primy','pricny','sikmy'].map(k=>{const d=ROVINY[i].d.find(e=>e[0]==k);return d?`<td${d[4]?' class="max"':''}>${d[2].replace(' cm','')}${i=='vychod'&&k=='primy'?' (11–11,5)':''}</td>`:'<td>–</td>'}).join('')}</tr>`).join('')}</tbody></table>`;
+ I.innerHTML=`<h2>${r.nazev}</h2>${r.lat?`<p class="lat">${r.lat}</p>`:''}<p>${r.text}</p>`+(r.d?`<dl class="d">${r.d.map(d=>`<div${d[4]?' class="max"':''}><dt>${d[2]}</dt><dd><b>${d[1]}:</b> ${d[3]}</dd></div>`).join('')}</dl>`:tab()+'<p>V závorce je přímý průměr východu za porodu, kdy se kostrč odkloní.</p>')+(r.konec?`<p>${r.konec}</p>`:'');
+ for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-pressed',b.dataset.r==rovina)};
+const tlac=()=>{for(const b of document.querySelectorAll('#views button'))b.setAttribute('aria-pressed',b.dataset.p==pohled)};
+panel();tlac();
+
+/* ---------- 3D ---------- */
+const chyba=t=>{load.hidden=false;load.style.display='grid';load.textContent=t};
+const start=async()=>{
+if(!window.THREE)return chyba('Nenačetla se 3D knihovna. Zkus stránku obnovit.');
+let R;try{R=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true,alpha:true})}catch(e){return chyba('Tenhle prohlížeč neumí zobrazit 3D. Zkus jiný nebo novější.')}
+let D;try{const r=await fetch('kosti.json');if(!r.ok)throw 0;const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;load.textContent=`Načítám model… ${Math.min(99,Math.round(n/VELIKOST*100))} %`}
+ D=JSON.parse(await new Blob(ch).text())}catch(e){return chyba('Model se nenačetl. Zkontroluj připojení a stránku obnov.')}
+const V3=(a,b,c)=>Array.isArray(a)?new THREE.Vector3(...a):new THREE.Vector3(a,b,c),mix=(a,b,t)=>a.clone().lerp(b,t),B={};
+for(const k in D.body)B[k]=V3(D.body[k]);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(24,1,40,6000);scene.add(cam);
+scene.add(new THREE.HemisphereLight(0xffffff,0xb9a993,1.45));
+const key=new THREE.DirectionalLight(0xfffaf2,1.95),rim=new THREE.DirectionalLight(0xe4ecff,.7);key.position.set(-380,520,260);rim.position.set(520,-120,-500);cam.add(key,rim,key.target,rim.target);key.target.position.set(0,0,-900);rim.target.position.set(0,0,-900);
+R.localClippingEnabled=true;
+const cut=[new THREE.Plane(V3(-1,0,0),0)],rezane=[];   // co se v řezu ořízne
+const lin=(r,g,b)=>{const c=new THREE.Color().setRGB(r,g,b,THREE.SRGBColorSpace);return[c.r,c.g,c.b]};
+const dec=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
+const kosti={},vzorky=[];
+for(const k of D.kosti){const p=Float32Array.from(dec(k.p,Int16Array),v=>v*D.q),n=Float32Array.from(dec(k.r,Int8Array),v=>v/127),a=dec(k.a,Uint8Array),idx=dec(k.i,Uint16Array),col=new Float32Array(p.length);
+ const hi=k.n=='disk'?lin(.74,.83,.90):lin(.93,.88,.785),lo=lin(.42,.29,.21);
+ for(let i=0;i<a.length;i++){let t=a[i]/255;t=t*t*(3-2*t);for(let j=0;j<3;j++)col[i*3+j]=lo[j]+(hi[j]-lo[j])*t}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(new THREE.BufferAttribute(idx,1));
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,side:k.n.startsWith('hip')?THREE.DoubleSide:THREE.FrontSide}));scene.add(m);rezane.push(m.material);
+ if(k.n=='disk'){const v=[],n=72;let cy=0,cz=0;for(let i=0;i<n;i++){cy+=p[i*3+1]/n;cz+=p[i*3+2]/n}for(let i=0;i<n;i++){const j=(i+1)%n;v.push(0,p[i*3+1],p[i*3+2],0,p[j*3+1],p[j*3+2],0,cy,cz)}const s=new THREE.BufferGeometry();s.setAttribute('position',new THREE.Float32BufferAttribute(v,3));m.userData.vicko=new THREE.Mesh(s,new THREE.MeshBasicMaterial({color:0xb9cfde,side:THREE.DoubleSide}));scene.add(m.userData.vicko)}
+ else if(!k.n.startsWith('hip')){const c=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xe2c39a,side:THREE.BackSide}));scene.add(c);rezane.push(c.material);m.userData.vicko=c}
+ kosti[k.n]={m,p,idx};for(let i=0;i<p.length;i+=3*37)vzorky.push(V3(p[i],p[i+1],p[i+2]))}
+
+/* roviny: výplň, obrys a průměry; každá věc dvakrát, podruhé slabě i skrz kost */
+const barvy={},mats=[],mat=(id,o,x)=>{const m=new THREE.MeshBasicMaterial({transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false,depthTest:!x});m.userData.id=id;mats.push(m);return m};
+const tyc=(a,b,r)=>{const g=new THREE.CylinderGeometry(r,r,a.distanceTo(b),8,1);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0,1,0),mix(b,a,0).sub(a).normalize()));const c=mix(a,b,.5);g.translate(c.x,c.y,c.z);return g};
+const obrys=P=>P.length>4?[new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P,true),P.length,.8,6,true)]:P.map((p,i)=>tyc(p,P[(i+1)%P.length],.8));
+const vypln=P=>{const g=new THREE.BufferGeometry(),c=P.reduce((s,p)=>s.add(p),V3(0,0,0)).multiplyScalar(1/P.length),v=[],n=P.length;if(n<4)for(const p of P)v.push(p.x,p.y,p.z);else for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];v.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z)}g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));return g};
+const kloub=V3(0,B.tubL.y,B.tubL.z),HRANA={vchod:[B.prom,B.symTop],sire:[B.s23,B.symMid],uzina:[B.apex,B.symLow],vychod:[B.coc,kloub,B.symLow]};
+const RV={};
+for(const id of PL){const d=D.roviny[id],G={plocha:new THREE.Group,prum:new THREE.Group,skrz:new THREE.Group,hrana:new THREE.Group,d:{}};
+ const mf=mat(id,.5),ml=mat(id,1),mx=mat(id,.13,1),mlx=mat(id,.32,1),mh=mat(id,1),md=mat(id,1);rezane.push(mf,ml,mx,mlx,md);
+ G.body=[];
+ for(const o of d.o){const P=o.map(q=>V3(q));G.body.push(...P);const f=vypln(P);G.plocha.add(new THREE.Mesh(f,mf));G.skrz.add(new THREE.Mesh(f,mx));for(const t of obrys(P)){G.plocha.add(new THREE.Mesh(t,ml));G.skrz.add(new THREE.Mesh(t,mlx))}}
+ for(const[k,[a,b]]of Object.entries(d.d)){const A=V3(a),Z=V3(b),t=tyc(A,Z,k[0]=='s'?.6:1.05),p=k=='primy';G.d[k]=[A,Z];G.prum.add(new THREE.Mesh(t,p?mh:md));const s=new THREE.Mesh(t,p?mat(id,.32,1):mlx);G.skrz.add(s)}
+ const h=HRANA[id];for(let i=1;i<h.length;i++)G.hrana.add(new THREE.Mesh(tyc(h[i-1],h[i],1.15),mh));
+ G.plocha.children.forEach(m=>m.renderOrder=m.material==mf?1:2);G.prum.children.forEach(m=>m.renderOrder=3);G.hrana.children.forEach(m=>m.renderOrder=3);G.skrz.children.forEach(m=>m.renderOrder=5);
+ G.stred=mix(...G.d.primy,.5);scene.add(G.plocha,G.prum,G.skrz,G.hrana);RV[id]=G}
+/* pánevní osa: středy přímých průměrů, čárkovaně, se šipkou */
+const S=PL.map(i=>RV[i].stred),osa=new THREE.CatmullRomCurve3([S[0].clone().add(V3(0,.573,.82).multiplyScalar(62)),S[0].clone().add(V3(0,.573,.82).multiplyScalar(28)),...S,V3(0,S[3].y-19,S[3].z+14),V3(0,S[3].y-42,S[3].z+25)]),osaG=new THREE.Group,mo=mat('ink',1);
+{const L=osa.getLength(),n=Math.round(L/8.2);for(let i=0;i<n;i++)osaG.add(new THREE.Mesh(tyc(osa.getPointAt(i/n),osa.getPointAt((i+.55)/n),.75),mo));
+ const e=osa.getPointAt(1),t=osa.getTangentAt(1),c=new THREE.ConeGeometry(3.2,9,14);c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0,1,0),t));c.translate(e.x,e.y,e.z);osaG.add(new THREE.Mesh(c,mo));osaG.children.forEach(m=>m.renderOrder=4);scene.add(osaG)}
+/* body na kostech */
+const bodG=new THREE.SphereGeometry(1.9,14,10),bodM=mat('ink',1),bodX=mat('ink',.35,1),bodyG=new THREE.Group;scene.add(bodyG);
+B.acet=V3(D.roviny.sire.d.pricny[1]);B.acetR=V3(D.roviny.sire.d.pricny[0]);const PAR={spinaL:'spinaR',tubL:'tubR',acet:'acetR'};
+
+/* ---------- barvy podle světlého a tmavého vzhledu ---------- */
+const barva=()=>{const e=document.createElement('i');document.body.append(e);for(const m of mats){e.style.color=`var(--${m.userData.id})`;const c=getComputedStyle(e).color.match(/[\d.]+/g).map(Number);m.color.setRGB(c[0]/255,c[1]/255,c[2]/255,THREE.SRGBColorSpace)}e.remove();kresli()};
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',barva);const vzhled=new MutationObserver(barva);vzhled.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- kamera ---------- */
+const K={az:.6,el:.2,D:900,t:V3(0,-10,0)},rad=Math.PI/180,klid=matchMedia('(prefers-reduced-motion:reduce)');let W=1,H=1,anim=0,spin=null,cas=0;
+const osy=(az,el)=>{const d=V3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)),r=V3(Math.cos(az),0,-Math.sin(az));return{d,r,u:d.clone().cross(r)}};
+const vejdi=(az,el,P,[mt,mr,mb,ml])=>{const{d,r,u}=osy(az,el),ty=Math.tan(cam.fov*rad/2),sx=ty*(W-ml-mr)/H,sy=ty*(H-mt-mb)/H,Q=P.map(p=>[p.dot(r),p.dot(u),p.dot(d)]);let X=0,Y=0,Z=900;
+ for(let i=0;i<14;i++){let a=1e9,b=-1e9,c=1e9,e=-1e9;for(const q of Q){const w=Z-q[2];a=Math.min(a,(q[0]-X)/w);b=Math.max(b,(q[0]-X)/w);c=Math.min(c,(q[1]-Y)/w);e=Math.max(e,(q[1]-Y)/w)}X+=(a+b)/2*Z;Y+=(c+e)/2*Z;Z=0;for(const q of Q)Z=Math.max(Z,q[2]+Math.abs(q[0]-X)/sx,q[2]+Math.abs(q[1]-Y)/sy)}
+ const px=2*ty*Z/H;X-=(ml-mr)/2*px;Y-=(mb-mt)/2*px;return{az,el,D:Z,t:r.clone().multiplyScalar(X).addScaledVector(u,Y)}};
+const cil=(az,el,celek)=>{az*=rad;el*=rad;const uzke=W<560;if(celek||rovina=='vse')return vejdi(az,el,vzorky.filter(p=>!rez||p.x<=0).concat(rovina=='vse'?osa.getPoints(12):[]),uzke?[24,12,62,12]:[40,54,90,40]);
+ return vejdi(az,el,RV[rovina].body.concat(UKAZ[rovina].map(k=>B[k])),uzke?[44,58,88,58]:[104,170,140,170])};
+const jed=c=>{cancelAnimationFrame(anim);spin=null;const a={...K,t:K.t.clone()};let da=(c.az-a.az)%(2*Math.PI);if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;if(klid.matches||cas==0){Object.assign(K,c);cas=1;return kresli()}
+ const t0=performance.now(),T=750,k=n=>{let s=Math.min(1,(n-t0)/T);const e=s<.5?4*s**3:1-(-2*s+2)**3/2;K.az=a.az+da*e;K.el=a.el+(c.el-a.el)*e;K.D=a.D*(c.D/a.D)**e;K.t.copy(a.t).lerp(c.t,e);kresli();if(s<1)anim=requestAnimationFrame(k)};anim=requestAnimationFrame(k)};
+
+/* ---------- popisky ---------- */
+const misto=k=>!rez?B[k]:PAR[k]?B[PAR[k]]:V3(-Math.abs(B[k].x),B[k].y,B[k].z);let LB=[];const lead=$('#lead'),LD=$('#labels');
+const popis=()=>{LD.innerHTML='';lead.innerHTML='';LB=[];bodyG.clear();const add=(o)=>{const e=document.createElement(o.go?'button':'span');e.className='lb '+(o.cls||'');if(o.go){e.type='button';e.onclick=()=>vyber(o.go)}e.textContent=o.t;if(o.c)e.style.setProperty('--c',`var(--${o.c})`);LD.append(e);o.e=e;if(o.cara){o.l=document.createElementNS('http://www.w3.org/2000/svg','line');lead.append(o.l)}o.w=e.offsetWidth;o.h=e.offsetHeight;LB.push(o)};
+ if(rovina!='vse')for(const k of UKAZ[rovina])for(const q of rez?[misto(k)]:[B[k],B[PAR[k]]])if(q){for(const m of[bodM,bodX]){const s=new THREE.Mesh(bodG,m);s.position.copy(q);s.renderOrder=m==bodX?6:4;bodyG.add(s)}}
+ if(!popisky)return;
+ if(rovina=='vse'){for(const id of PL){const h=HRANA[id];add({t:ROVINY[id].tab.toLowerCase(),c:id,cls:'r',go:id,p:!rez?RV[id].d.pricny[{vchod:0,sire:1,uzina:0,vychod:1}[id]]:id=='vychod'?mix(h[0],h[1],.62):mix(h[0],h[1],{vchod:.4,sire:.34,uzina:.3}[id])})}add({t:'pánevní osa',p:osa.getPointAt(.03),cara:1,k:1})}
+ else{const G=RV[rovina];for(const d of ROVINY[rovina].d){const[a,b]=G.d[d[0]];add({t:`${d[1].toLowerCase()} ${d[2]}`,c:rovina,cls:'c',p:mix(a,b,{primy:{vchod:.7,sire:.36,uzina:.66,vychod:.6}[rovina],pricny:.76,sikmy:.2}[d[0]]),a,b})}
+  for(const k of UKAZ[rovina])add({t:BODY[k],p:misto(k),cara:1,k:1})}};
+const v0=V3(0,0,0),na=(p,o)=>{v0.copy(p);if(rez&&v0.x>0)v0.x=-v0.x;v0.project(cam);o.x=(v0.x+1)/2*W;o.y=(1-v0.y)/2*H;return o};
+const zakryt=q=>{const o=cam.position,p=rez&&q.x>0?V3(-q.x,q.y,q.z):q,dx=p.x-o.x,dy=p.y-o.y,dz=p.z-o.z;for(const n in kosti){if(rez&&n=='hipL')continue;const P=kosti[n].p,I=kosti[n].idx;for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,ax=P[a],ay=P[a+1],az=P[a+2],e1=P[b]-ax,e2=P[b+1]-ay,e3=P[b+2]-az,f1=P[c]-ax,f2=P[c+1]-ay,f3=P[c+2]-az,h1=dy*f3-dz*f2,h2=dz*f1-dx*f3,h3=dx*f2-dy*f1,det=e1*h1+e2*h2+e3*h3;if(det>-1e-9&&det<1e-9)continue;const k=1/det,s1=o.x-ax,s2=o.y-ay,s3=o.z-az,u=(s1*h1+s2*h2+s3*h3)*k;if(u<0||u>1)continue;const q1=s2*e3-s3*e2,q2=s3*e1-s1*e3,q3=s1*e2-s2*e1,v=(dx*q1+dy*q2+dz*q3)*k;if(v<0||u+v>1)continue;const t=(f1*q1+f2*q2+f3*q3)*k;if(t>0&&t<.988&&!(rez&&o.x+dx*t>.5))return true}}return false};
+let odpoc=0;const over=()=>{for(const l of LB)if(l.k)l.e.style.opacity=(l.z=rovina!='vse'&&zakryt(l.p))?.62:1};
+const rozmisti=()=>{if(!LB.length)return;const c=na(rovina=='vse'?K.t:RV[rovina].stred,{}),q={},w={};
+ for(const l of LB){na(l.p,q);l.ax=q.x;l.ay=q.y;let x=q.x,y=q.y;l.off=false;
+  if(l.a){na(l.a,q);na(l.b,w);l.off=Math.hypot(q.x-w.x,q.y-w.y)<70||(rez&&!l.t.startsWith('přímý'));l.x=x-l.w/2;l.y=y-l.h/2}
+  else if(l.cara){let dx=x-c.x,dy=y-c.y,m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;x+=dx*26;y+=dy*30;l.x=x-l.w/2+dx*l.w/2;l.y=y-l.h/2+dy*l.h/2}
+  else{l.x=x-l.w/2;l.y=y-l.h/2}}
+ const meze=l=>{l.x=Math.max(6,Math.min(W-6-l.w,l.x));if(l.cara&&l.ax>l.x-5&&l.ax<l.x+l.w+5&&l.ay>l.y-9&&l.ay<l.y+l.h+9)l.y=l.ay<c.y?l.ay-12-l.h:l.ay+12;l.y=Math.max(6,Math.min(H-54-l.h,l.y))},A=LB.filter(l=>!l.off);A.forEach(meze);
+ for(let i=0;i<8;i++)for(const a of A)for(const b of A){if(a===b)continue;const ox=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)+4,oy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)+4;if(ox>0&&oy>0){const s=(a.y+a.h/2<b.y+b.h/2||(a.y==b.y&&a.t<b.t)?-1:1)*oy/2*.6;a.y+=s;b.y-=s;meze(a);meze(b)}}
+ for(const l of LB){l.e.style.visibility=l.off?'hidden':'visible';l.e.style.transform=`translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px)`;if(l.l){const ex=Math.max(l.x,Math.min(l.x+l.w,l.ax)),ey=Math.max(l.y,Math.min(l.y+l.h,l.ay));l.l.setAttribute('x1',l.ax);l.l.setAttribute('y1',l.ay);l.l.setAttribute('x2',ex);l.l.setAttribute('y2',ey);l.l.style.opacity=l.z?.4:.8}}};
+
+/* ---------- kreslení jen když se něco změní ---------- */
+let ceka=0;const snimek=()=>{ceka=0;const{d,u}=osy(K.az,K.el);cam.position.copy(K.t).addScaledVector(d,K.D);cam.up.copy(u);cam.lookAt(K.t);cam.updateMatrixWorld();R.render(scene,cam);rozmisti();clearTimeout(odpoc);odpoc=setTimeout(()=>{over();rozmisti()},90)};
+const kresli=()=>{if(!ceka)ceka=requestAnimationFrame(snimek)};
+const stav=()=>{for(const m of rezane){m.clippingPlanes=rez?cut:null}kosti.hipL.m.visible=!rez;for(const n in kosti)if(kosti[n].m.userData.vicko)kosti[n].m.userData.vicko.visible=rez;
+ for(const id of PL){const G=RV[id],on=rovina==id,v=rovina=='vse';G.plocha.visible=on||v;G.prum.visible=on;G.skrz.visible=on;G.hrana.visible=v}osaG.visible=rovina=='vse';popis();panel();tlac()};
+const vyber=(id,cele)=>{rovina=id;pohled='';const n=NEJ[id];rez=!!n[3];stav();jed(cil(n[1],n[2]));if(!cele)try{history.replaceState(null,'',id=='vse'?location.pathname+location.search:'#'+id)}catch(e){}};
+const zmer=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;W=w;H=h;R.setPixelRatio(Math.min(devicePixelRatio||1,2.5));R.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()};
+
+/* ---------- ovládání ---------- */
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)vyber(b.dataset.r)});
+$('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=POHLEDY[pohled=b.dataset.p];rez=!!p[3];stav();jed(cil(p[1],p[2],true))});
+$('#popisky').addEventListener('change',e=>{popisky=e.target.checked;popis();kresli()});
+const F=new Map;let r0=0,mx=0,my=0;const volne=()=>{cancelAnimationFrame(anim);if(pohled){pohled='';tlac()}};
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;stage.setPointerCapture(e.pointerId);F.set(e.pointerId,{x:e.clientX,y:e.clientY});volne();spin=null;r0=0});
+stage.addEventListener('pointermove',e=>{const f=F.get(e.pointerId);if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;
+ if(F.size==1){const s=2.6/Math.min(W,H);K.az-=dx*s;K.el=Math.max(-1.54,Math.min(1.54,K.el+dy*s));spin={x:dx*s,y:dy*s,t:performance.now()}}
+ else{const[a,b]=[...F.values()],r=Math.hypot(a.x-b.x,a.y-b.y),x=(a.x+b.x)/2,y=(a.y+b.y)/2;if(r0){K.D=Math.max(220,Math.min(2600,K.D*r0/r));const{r:rr,u}=osy(K.az,K.el),px=2*Math.tan(cam.fov*rad/2)*K.D/H;K.t.addScaledVector(rr,-(x-mx)*px).addScaledVector(u,(y-my)*px)}r0=r;mx=x;my=y}
+ kresli()});
+const pust=e=>{if(!F.delete(e.pointerId))return;r0=0;if(!F.size&&spin&&performance.now()-spin.t<60&&!klid.matches){let{x,y}=spin;const k=()=>{x*=.93;y*=.93;K.az-=x;K.el=Math.max(-1.54,Math.min(1.54,K.el+y));kresli();if(Math.hypot(x,y)>4e-4)anim=requestAnimationFrame(k)};anim=requestAnimationFrame(k)}spin=null};
+stage.addEventListener('pointerup',pust);stage.addEventListener('pointercancel',pust);
+stage.addEventListener('wheel',e=>{e.preventDefault();volne();K.D=Math.max(220,Math.min(2600,K.D*Math.exp(e.deltaY*(e.ctrlKey?.01:.0012))));kresli()},{passive:false});
+stage.addEventListener('keydown',e=>{const s={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]}[e.key];if(!s||e.target.closest('button'))return;e.preventDefault();volne();K.az-=s[0];K.el=Math.max(-1.54,Math.min(1.54,K.el-s[1]));kresli()});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(ROVINY[h]&&h!=rovina)vyber(h,1)});
+let prvni=true;const velikost=new ResizeObserver(()=>{zmer();if(prvni)return;const p=POHLEDY[pohled],n=NEJ[rovina];cancelAnimationFrame(anim);if(p)Object.assign(K,cil(p[1],p[2],true));else if(Math.abs(K.az-n[1]*rad)<.02&&Math.abs(K.el-n[2]*rad)<.02)Object.assign(K,cil(n[1],n[2]));kresli()});
+zmer();barva();load.style.display='none';const h=location.hash.slice(1);vyber(ROVINY[h]?h:'vse',1);prvni=false;velikost.observe(stage);
+document.fonts?.ready.then(()=>{popis();kresli()});
+};
+start();
+}
+</script>
+</body>
+</html>
